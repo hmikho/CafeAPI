@@ -3,6 +3,7 @@ using CafeAPI.Models;
 using CafeAPI.Repositories.IRepositories;
 using Microsoft.EntityFrameworkCore;
 using CafeAPI.Services;
+using CafeAPI.DTOs;
 
 namespace CafeAPI.Services
 {
@@ -55,11 +56,42 @@ namespace CafeAPI.Services
             return booking;
         }
 
-        public async Task<List<Booking>> GetAllBookingsAsync() =>
-             await _repo.GetAllAsync();
+        public async Task<List<Booking>> GetAllBookingsAsync()
+        {
+            return await _context.Bookings
+                .Include(b => b.Table)
+                .Include(b => b.Customer)
+                .Select(b => new Booking
+                {
+                    Id = b.Id,
+                    TableId = b.TableId,
+                    Customer = b.Customer,
+                    PhoneNumber = b.Customer.PhoneNumber,
+                    Guests = b.Guests,
+                    StartTimeUtc = b.StartTimeUtc,
+                    EndTimeUtc = b.EndTimeUtc
+                })
+                .ToListAsync();
+        }
 
-        public async Task<Booking?> GetBookingByIdAsync(int id) =>
-             await _repo.GetByIdAsync(id);
+        public async Task<Booking?> GetBookingByIdAsync(int id)
+        {
+            return await _context.Bookings
+                .Include(b => b.Table)
+                .Include(b => b.Customer)
+                .Where(b => b.Id == id)
+                .Select(b => new Booking
+                {
+                    Id = b.Id,
+                    TableId = b.TableId,
+                    Customer = b.Customer,
+                    PhoneNumber = b.Customer.PhoneNumber,
+                    Guests = b.Guests,
+                    StartTimeUtc = b.StartTimeUtc,
+                    EndTimeUtc = b.EndTimeUtc
+                })
+                .FirstOrDefaultAsync();
+        }
 
         public async Task<Booking> UpdateBookingAsync(Booking booking)
         {
